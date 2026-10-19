@@ -91,6 +91,7 @@ _PyContextVar_New
 _PyContextVar_Set
 _PyDictProxy_New
 _PyDictProxy_Type
+_PyDict_Clear
 _PyDict_Contains
 _PyDict_ContainsString
 _PyDict_Copy
@@ -127,6 +128,7 @@ _PyErr_WarnEx
 _PyErr_WarnFormat
 _PyErr_WriteUnraisable
 _PyEval_GetBuiltins
+_PyEval_GetFrame
 _PyExc_AssertionError
 _PyExc_AttributeError
 _PyExc_BufferError
@@ -165,6 +167,9 @@ _PyException_SetTraceback
 _PyFloat_AsDouble
 _PyFloat_FromString
 _PyFloat_Type
+_PyFrame_GetBack
+_PyFrame_GetCode
+_PyFrame_GetLasti
 _PyFrame_New
 _PyFrozenSet_Type
 _PyGC_Disable
@@ -226,7 +231,9 @@ _PyMethod_Type
 _PyModuleDef_Init
 _PyModule_AddIntConstant
 _PyModule_AddObject
+_PyModule_AddObjectRef
 _PyModule_AddStringConstant
+_PyModule_Create2
 _PyModule_GetDict
 _PyModule_GetName
 _PyModule_NewObject
@@ -241,11 +248,18 @@ _PyNumber_Divmod
 _PyNumber_Float
 _PyNumber_FloorDivide
 _PyNumber_InPlaceAdd
+_PyNumber_InPlaceAnd
 _PyNumber_InPlaceFloorDivide
+_PyNumber_InPlaceLshift
+_PyNumber_InPlaceMatrixMultiply
 _PyNumber_InPlaceMultiply
+_PyNumber_InPlaceOr
+_PyNumber_InPlacePower
+_PyNumber_InPlaceRemainder
 _PyNumber_InPlaceRshift
 _PyNumber_InPlaceSubtract
 _PyNumber_InPlaceTrueDivide
+_PyNumber_InPlaceXor
 _PyNumber_Index
 _PyNumber_Invert
 _PyNumber_Long
@@ -331,8 +345,10 @@ _PySequence_InPlaceConcat
 _PySequence_InPlaceRepeat
 _PySequence_List
 _PySequence_Repeat
+_PySequence_SetItem
 _PySequence_Size
 _PySequence_Tuple
+_PySet_Contains
 _PySet_Type
 _PySlice_AdjustIndices
 _PySlice_New
@@ -356,6 +372,8 @@ _PyTuple_SetItem
 _PyTuple_Size
 _PyTuple_Type
 _PyType_FromMetaclass
+_PyType_FromSpecWithBases
+_PyType_GenericAlloc
 _PyType_GenericNew
 _PyType_GetFlags
 _PyType_IsSubtype
