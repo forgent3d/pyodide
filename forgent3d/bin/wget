@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# The build's `wget -q -O <file|-> <url>` through pget.sh (forgent3d-env.sh puts this first on PATH).
+out=""; url=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -q) ;;
+    -O) out=$2; shift ;;
+    -O*) out=${1#-O} ;;
+    *) url=$1 ;;
+  esac
+  shift
+done
+here=$(dirname "$(readlink -f "$0")")
+if [ -z "$out" ]; then out=$(basename "$url"); fi
+if [ "$out" = "-" ]; then
+  tmp=$(mktemp); "$here/../pget.sh" "$url" "$tmp" && cat "$tmp"; rc=$?; rm -f "$tmp"; exit $rc
+fi
+exec "$here/../pget.sh" "$url" "$out"

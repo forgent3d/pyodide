@@ -165,7 +165,7 @@ export MAIN_MODULE_LDFLAGS_COMMON= $(LDFLAGS_BASE) \
 	-s MAXIMUM_MEMORY=4GB \
 	-s FS_DEBUG=1 \
 	-s STACK_SIZE=10MB \
-	-s EXPORTED_FUNCTIONS='$(EXPORTS)' \
+	-s EXPORTED_FUNCTIONS=$(EXPORTED_FUNCTIONS_ARG) \
 	-sEXPORTED_RUNTIME_METHODS='$(EXPORTED_RUNTIME_METHODS)' \
 	\
 	-lpython$(PYMAJOR).$(PYMINOR)$(CPYTHON_ABI_FLAGS) \
@@ -179,6 +179,7 @@ export MAIN_MODULE_LDFLAGS_COMMON= $(LDFLAGS_BASE) \
 	-lproxyfs.js
 
 EXPORTED_RUNTIME_METHODS=wasmTable,ERRNO_CODES,DNS
+EXPORTED_FUNCTIONS_ARG='$(EXPORTS)'
 
 export MAIN_MODULE_LDFLAGS= $(MAIN_MODULE_LDFLAGS_COMMON) \
 	-s ENVIRONMENT=web,webview,worker,node,shell \
@@ -297,6 +298,63 @@ ifeq ($(DISABLE_DYLINK), 1)
 		-s ALLOW_TABLE_GROWTH \
 		-sERROR_ON_UNDEFINED_SYMBOLS=0
 
+endif
+
+# forgent3d: a main module that still loads side modules (the vendored numpy) but exports only what
+# Pyodide's JS runtime and those side modules reach (forgent3d/exports.txt, gen-exports.py), so
+# wasm-ld can drop the rest; no GL / SDL / HTML5 libraries (nothing forgent3d loads draws).
+ifeq ($(FORGENT3D_LEAN), 1)
+	EXPORTED_FUNCTIONS_ARG=@$(PYODIDE_ROOT)/forgent3d/exports.txt
+	EXPORTED_RUNTIME_METHODS=wasmTable \
+		,ERRNO_CODES \
+		,FS \
+		,PATH \
+		,ENV \
+		,DNS \
+		,LDSO \
+		,getPromise \
+		,promiseMap \
+		,UTF8ToString \
+		,stringToNewUTF8 \
+		,stringToUTF8OnStack \
+		,addFunction \
+		,stackSave \
+		,stackRestore \
+		,runtimeKeepalivePush \
+		,addRunDependency \
+		,removeRunDependency \
+		,SOCKFS \
+		,HEAP8 \
+		,HEAPU8 \
+		,HEAP16 \
+		,HEAPU16 \
+		,HEAP32 \
+		,HEAPU32 \
+		,HEAP64 \
+		,HEAPU64 \
+		,HEAPF32 \
+		,HEAPF64
+	export MAIN_MODULE_LDFLAGS= $(MAIN_MODULE_LDFLAGS_COMMON) \
+		-s ENVIRONMENT=web,webview,worker,node,shell \
+		-s MAIN_MODULE=2 \
+		-s EXPORT_EXCEPTION_HANDLING_HELPERS \
+		-s AUTO_JS_LIBRARIES=0 \
+		-s AUTO_NATIVE_LIBRARIES=0 \
+		-s NODEJS_CATCH_EXIT=0 \
+		-s NODEJS_CATCH_REJECTION=0 \
+		-s EXIT_RUNTIME \
+		\
+		-lstdc++ \
+		-lworkerfs.js \
+		-lwebsocket.js \
+		-leventloop.js \
+		--js-library=src/core/libjsverror.js \
+		-Wl,--wrap=__syscall_connect \
+		-Wl,--wrap=__syscall_recvfrom \
+		-Wl,--wrap=__syscall_sendto \
+		-Wl,--wrap=__syscall_shutdown \
+		-Wl,--wrap=__syscall_fcntl64 \
+		-Wl,--wrap=__syscall_poll
 endif
 
 export MAIN_MODULE_CFLAGS= $(CFLAGS_BASE) \
