@@ -1,6 +1,6 @@
 export PYVERSION ?= 3.14.2
 export PYODIDE_EMSCRIPTEN_VERSION ?= 5.0.3
-export PYODIDE_VERSION ?= 314.0.7+forgent3d.1
+export PYODIDE_VERSION ?= 314.0.7+forgent3d.2
 export PYODIDE_ABI_VERSION ?= 2026_0
 
 export PYTHON_ARCHIVE_SHA256=c609e078adab90e2c6bacb6afafacd5eaf60cd94cf670f1e159565725fcd448d
@@ -303,6 +303,10 @@ endif
 # forgent3d: a main module that still loads side modules (the vendored numpy) but exports only what
 # Pyodide's JS runtime and those side modules reach (forgent3d/exports.txt, gen-exports.py), so
 # wasm-ld can drop the rest; no GL / SDL / HTML5 libraries (nothing forgent3d loads draws).
+# `-u __em_js__getWasmTrampolineModule`: CPython's wasm-gc call trampoline is an EM_JS in its own object
+# (Python/emscripten_trampoline_wasm.c) that only JS names, so a dead-stripping link leaves it out and every C call
+# from the interpreter goes through the JS fallback (`wasmTable.get(f)(...)`): forgent3d.1 ran Python ~2x slower
+# than npm 314.0.7 (a loop of builtin calls 735 vs 370 ms in node).
 ifeq ($(FORGENT3D_LEAN), 1)
 	EXPORTED_FUNCTIONS_ARG=@$(PYODIDE_ROOT)/forgent3d/exports.txt
 	EXPORTED_RUNTIME_METHODS=wasmTable \
@@ -343,6 +347,8 @@ ifeq ($(FORGENT3D_LEAN), 1)
 		-s NODEJS_CATCH_EXIT=0 \
 		-s NODEJS_CATCH_REJECTION=0 \
 		-s EXIT_RUNTIME \
+		\
+		-Wl,-u,__em_js__getWasmTrampolineModule \
 		\
 		-lstdc++ \
 		-lworkerfs.js \
