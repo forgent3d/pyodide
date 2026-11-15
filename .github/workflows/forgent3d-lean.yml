@@ -1,0 +1,68 @@
+# forgent3d: build the lean Pyodide (FORGENT3D_LEAN=1, see Makefile.envs) on a hosted runner and keep dist/ as an
+# artifact — the same commands as the build the platform vendors (its packages/pyodide/BUILD.txt), with a network the
+# dev box does not have. Runs on a push to a forgent3d-build/** branch or by hand.
+name: forgent3d-lean
+
+on:
+  push:
+    branches: ["forgent3d-build/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      EMSDK_NUM_CORES: 4
+      EMCC_CORES: 4
+      PYODIDE_JOBS: 4
+      FORGENT3D_LEAN: "1"
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: "1.21"
+      - uses: conda-incubator/setup-miniconda@8ee1f361103df19b6f8c8655fd3967a8ecb162d5 # v4.0.1
+        with:
+          activate-environment: pyodide-env
+          environment-file: environment.yml
+          channels: conda-forge
+      - name: dependencies
+        shell: bash -l {0}
+        run: |
+          sudo apt install -y build-essential git xxd
+          python -m pip install -r requirements.txt
+          python --version; node --version
+      - name: emsdk
+        shell: bash -l {0}
+        run: make -C emsdk
+      - name: CPython
+        shell: bash -l {0}
+        run: |
+          source pyodide_env.sh
+          make -C cpython
+      - name: lean core
+        shell: bash -l {0}
+        run: |
+          source pyodide_env.sh
+          make all-but-packages
+          make dist/pyodide.d.ts
+      - name: the trampoline is in the glue
+        shell: bash -l {0}
+        run: |
+          grep -c "function getWasmTrampolineModule" dist/pyodide.asm.mjs
+          ls -la dist
+          sha256sum dist/* | tee dist-sha256.txt
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: pyodide-lean-dist
+          path: |
+            dist/
+            dist-sha256.txt
+          retention-days: 30
